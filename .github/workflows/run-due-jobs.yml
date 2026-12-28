@@ -1,0 +1,20 @@
+name: Run due URL jobs
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run-due:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger due jobs
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          WORKER_SECRET: ${{ secrets.WORKER_SECRET }}
+        run: |
+          test -n "$API_URL"
+          curl --fail-with-body --silent --show-error \
+            --max-time 180 \
+            -X POST "$API_URL/internal/run-due" \
+            -H "X-Worker-Secret: $WORKER_SECRET"
