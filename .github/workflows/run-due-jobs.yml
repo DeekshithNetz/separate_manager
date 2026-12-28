@@ -1,44 +1,36 @@
-
 name: Run due URL jobs
 
 on:
+  workflow_dispatch:
   schedule:
     - cron: "*/5 * * * *"
-  workflow_dispatch:
 
 jobs:
   run-due:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Trigger due jobs
+      - name: Check secrets
         env:
           API_URL: ${{ secrets.API_URL }}
           WORKER_SECRET: ${{ secrets.WORKER_SECRET }}
         run: |
-          echo "================================"
-          echo "Starting URL Cron Worker"
-          echo "Time: $(date -u)"
-          echo "================================"
-
+          echo "Workflow started"
           if [ -z "$API_URL" ]; then
-            echo "ERROR: API_URL secret is missing"
+            echo "ERROR: API_URL is missing"
             exit 1
           fi
-
           if [ -z "$WORKER_SECRET" ]; then
             echo "ERROR: WORKER_SECRET is missing"
             exit 1
           fi
+          echo "Both secrets are configured"
 
-          echo "Sending request to FastAPI..."
-
-          curl --fail-with-body --show-error \
-            --max-time 180 \
-            --write-out "\nHTTP Status: %{http_code}\n" \
-            -X POST "$API_URL/internal/run-due" \
-            -H "X-Worker-Secret: $WORKER_SECRET"
-
-          echo "================================"
-          echo "Cron Worker Finished"
-          echo "================================"
+      - name: Call FastAPI backend
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          WORKER_SECRET: ${{ secrets.WORKER_SECRET }}
+        run: |
+          echo "Calling backend..."
+          curl -i -X POST "${API_URL}/internal/run-due" \
+            -H "X-Worker-Secret: ${WORKER_SECRET}"
