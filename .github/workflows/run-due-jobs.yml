@@ -1,4 +1,6 @@
+
 name: Run due URL jobs
+
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -7,14 +9,36 @@ on:
 jobs:
   run-due:
     runs-on: ubuntu-latest
+
     steps:
       - name: Trigger due jobs
         env:
           API_URL: ${{ secrets.API_URL }}
           WORKER_SECRET: ${{ secrets.WORKER_SECRET }}
         run: |
-          test -n "$API_URL"
-          curl --fail-with-body --silent --show-error \
+          echo "================================"
+          echo "Starting URL Cron Worker"
+          echo "Time: $(date -u)"
+          echo "================================"
+
+          if [ -z "$API_URL" ]; then
+            echo "ERROR: API_URL secret is missing"
+            exit 1
+          fi
+
+          if [ -z "$WORKER_SECRET" ]; then
+            echo "ERROR: WORKER_SECRET is missing"
+            exit 1
+          fi
+
+          echo "Sending request to FastAPI..."
+
+          curl --fail-with-body --show-error \
             --max-time 180 \
+            --write-out "\nHTTP Status: %{http_code}\n" \
             -X POST "$API_URL/internal/run-due" \
             -H "X-Worker-Secret: $WORKER_SECRET"
+
+          echo "================================"
+          echo "Cron Worker Finished"
+          echo "================================"
